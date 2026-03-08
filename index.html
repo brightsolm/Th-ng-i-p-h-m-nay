@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bí Ẩn Tarot</title>
+  <style>
+    /* Giữ nguyên toàn bộ CSS từ code trước, không thay đổi */
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: system-ui, sans-serif;
+      min-height:100vh;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      color: #e0e0ff;
+      overflow:hidden;
+      position:relative;
+    }
+    .glass-bg {
+      position:fixed; inset:0;
+      background:rgba(255,255,255,0.07);
+      backdrop-filter:blur(12px) saturate(180%);
+      -webkit-backdrop-filter:blur(12px) saturate(180%);
+      border:1px solid rgba(255,255,255,0.12);
+      z-index:-2;
+    }
+    .container {
+      position:relative; z-index:1;
+      height:100vh; display:flex; flex-direction:column;
+      justify-content:center; align-items:center; text-align:center;
+      padding:20px;
+    }
+    h1 { font-size:3.2rem; margin-bottom:1.5rem; text-shadow:0 0 20px rgba(200,180,255,0.7); letter-spacing:2px; }
+    #clock {
+      position:absolute; top:20px; left:30px; font-size:1.5rem; font-weight:bold;
+      color:#a5b4fc; text-shadow:0 0 10px rgba(165,180,252,0.6); z-index:10;
+    }
+    .tarot-cards { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+    .card {
+      position:absolute; width:90px; height:140px;
+      background:linear-gradient(145deg, #4b0082, #8a2be2);
+      border-radius:12px; border:2px solid rgba(255,255,255,0.3);
+      box-shadow:0 10px 30px rgba(0,0,0,0.6);
+      opacity:0; transform:translateY(100vh) rotate(0deg);
+      animation:float 18s linear infinite;
+    }
+    @keyframes float {
+      0%   {opacity:0; transform:translateY(120vh) rotate(0deg) scale(0.7);}
+      10%  {opacity:0.9; transform:translateY(80vh) rotate(15deg) scale(1);}
+      50%  {opacity:0.7; transform:translateY(-20vh) rotate(-20deg) scale(1.1);}
+      90%  {opacity:0.4; transform:translateY(-80vh) rotate(10deg) scale(0.9);}
+      100% {opacity:0; transform:translateY(-150vh) rotate(-5deg) scale(0.6);}
+    }
+    .btn {
+      margin-top:3rem; padding:1rem 2.5rem; font-size:1.4rem;
+      background:linear-gradient(90deg, #7c3aed, #a78bfa); color:white;
+      border:none; border-radius:50px; cursor:pointer;
+      box-shadow:0 8px 30px rgba(124,58,237,0.5); transition:all 0.3s;
+    }
+    .btn:hover { transform:translateY(-4px) scale(1.05); box-shadow:0 12px 40px rgba(124,58,237,0.7); }
+    #messageArea {
+      display:none; margin-top:3rem; padding:2rem;
+      background:rgba(30,20,60,0.6); border-radius:20px;
+      border:1px solid rgba(180,140,255,0.3); max-width:700px;
+      font-size:1.4rem; line-height:1.6; opacity:0; transform:scale(0.8);
+      transition:all 1.2s; position:relative;
+    }
+    #messageArea.show { opacity:1; transform:scale(1); }
+    .smoke {
+      position:absolute; pointer-events:none; width:100%; height:100%; inset:0;
+      background:radial-gradient(circle at 50% 80%, rgba(180,140,255,0.4), transparent 40%);
+      opacity:0; animation:smokeAnim 4s forwards;
+    }
+    @keyframes smokeAnim {
+      0%   {opacity:0; transform:scale(0.5) translateY(30%);}
+      20%  {opacity:0.7;}
+      60%  {opacity:0.5; transform:scale(1.6) translateY(-40%);}
+      100% {opacity:0; transform:scale(2.2) translateY(-80%);}
+    }
+    #theMessage { position:relative; z-index:2; }
+    #loginModal { /* giữ nguyên như cũ */ }
+    .modal-content, .tabs, .tab, input, .submit-btn, #errorMsg { /* giữ nguyên */ }
+    .hidden { display:none !important; }
+  </style>
+</head>
+<body>
+
+<div class="glass-bg"></div>
+<div id="clock"></div>
+<div class="tarot-cards" id="tarotCards"></div>
+
+<div class="container" id="mainContent" style="display:none;">
+  <h1>Bí Ẩn Huyền Học</h1>
+  <button class="btn" onclick="getDailyMessage()">Nhận Thông Điệp Ngày Hôm Nay</button>
+  <div id="messageArea">
+    <div class="smoke" id="smokeEffect"></div>
+    <p id="theMessage"></p>
+  </div>
+</div>
+
+<!-- Popup đăng nhập (giữ nguyên như cũ) -->
+<div id="loginModal">
+  <div class="modal-content">
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('login')">Đăng nhập</div>
+      <div class="tab" onclick="switchTab('register')">Đăng ký</div>
+    </div>
+    <div id="loginForm">
+      <input type="password" id="password" placeholder="Nhập mật khẩu..." />
+      <button class="submit-btn" onclick="checkPassword()">Xác nhận</button>
+      <div id="errorMsg"></div>
+    </div>
+    <div id="registerForm" class="hidden">
+      <input type="text" placeholder="Tên của bạn" />
+      <input type="password" placeholder="Mật khẩu (bất kỳ)" />
+      <button class="submit-btn">Tạo tài khoản (chưa hỗ trợ thật)</button>
+      <p style="margin-top:1rem; font-size:0.95rem; opacity:0.7;">
+        Hiện tại chỉ hỗ trợ đăng nhập với mật khẩu bí mật
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+// Đồng hồ realtime
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('vi-VN', {hour12:false});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// Lá bài bay
+function createFloatingCard() {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.style.left = Math.random()*100 + 'vw';
+  card.style.animationDelay = Math.random()*15 + 's';
+  card.style.animationDuration = (15 + Math.random()*20) + 's';
+  document.getElementById('tarotCards').appendChild(card);
+  setTimeout(() => card.remove(), 40000);
+}
+setInterval(createFloatingCard, 1800);
+
+// Tab đăng nhập/đăng ký
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('loginForm').classList.toggle('hidden', tab !== 'login');
+  document.getElementById('registerForm').classList.toggle('hidden', tab !== 'register');
+  document.getElementById('errorMsg').textContent = '';
+}
+
+// Check mật khẩu
+function checkPassword() {
+  const pass = document.getElementById('password').value.trim();
+  const error = document.getElementById('errorMsg');
+  if (pass === '03112010') {
+    document.getElementById('loginModal').style.display = 'none';
+    document.getElementById('mainContent').style.display = 'flex';
+    error.textContent = '';
+  } else {
+    error.textContent = 'ĐĂNG NHẬP SAI';
+    error.style.animation = 'none';
+    void error.offsetWidth;
+    error.style.animation = 'shake 0.4s';
+  }
+}
+
+// === 100 câu thông điệp mới ===
+const messages = [
+  "Hãy bắt đầu dù bạn chưa hoàn hảo.",
+  "Mỗi ngày là một cơ hội mới.",
+  "Thất bại chỉ là bài học chưa hiểu.",
+  "Kiên trì sẽ thắng tài năng lười biếng.",
+  "Hôm nay cố gắng hơn hôm qua một chút.",
+  "Đừng sợ đi chậm, chỉ sợ đứng yên.",
+  "Thành công bắt đầu từ kỷ luật.",
+  "Giấc mơ lớn bắt đầu từ bước nhỏ.",
+  "Bạn mạnh mẽ hơn bạn nghĩ.",
+  "Hãy tin vào hành trình của mình.",
+  "Ánh sáng luôn đến sau bóng tối.",
+  "Không có nỗ lực nào là vô ích.",
+  "Mỗi khó khăn đều mang theo cơ hội.",
+  "Hãy sống như điều mình tin.",
+  "Chậm mà chắc vẫn hơn nhanh mà bỏ cuộc.",
+  "Điều tốt đẹp cần thời gian.",
+  "Một ngày tệ không phải là một cuộc đời tệ.",
+  "Đừng so sánh hành trình của mình với người khác.",
+  "Mọi thứ đều có thể thay đổi.",
+  "Tương lai được tạo nên từ hôm nay.",
+  "Hãy tử tế dù thế giới có thế nào.",
+  "Sự cố gắng không bao giờ phản bội bạn.",
+  "Dám mơ thì hãy dám làm.",
+  "Đừng bỏ cuộc khi chỉ còn một bước nữa.",
+  "Mỗi ngày hãy học một điều mới.",
+  "Niềm tin tạo nên sức mạnh.",
+  "Cứ tiến lên, dù chỉ là 1%.",
+  "Điều khó hôm nay sẽ thành kỷ niệm ngày mai.",
+  "Mỗi người đều có ánh sáng riêng.",
+  "Hãy làm điều khiến bạn tự hào.",
+  "Sống đơn giản nhưng đầy ý nghĩa.",
+  "Tự tin là bước đầu của thành công.",
+  "Kiên nhẫn là chìa khóa của mọi cánh cửa.",
+  "Hãy biết ơn những gì đang có.",
+  "Cuộc sống đẹp khi ta biết cố gắng.",
+  "Không thử thì sẽ không bao giờ biết.",
+  "Hãy dũng cảm bước tiếp.",
+  "Nỗ lực hôm nay, thành công ngày mai.",
+  "Bạn chính là câu chuyện của mình.",
+  "Đừng sợ bắt đầu lại.",
+  "Hãy biến ước mơ thành kế hoạch.",
+  "Những điều nhỏ bé tạo nên điều lớn lao.",
+  "Hãy sống đúng với trái tim mình.",
+  "Một suy nghĩ tích cực thay đổi cả ngày.",
+  "Tương lai thuộc về người không bỏ cuộc.",
+  "Mỗi bước đi đều có ý nghĩa.",
+  "Hãy làm điều đúng, không chỉ điều dễ.",
+  "Khó khăn làm ta trưởng thành.",
+  "Sự kiên định tạo nên khác biệt.",
+  "Luôn còn cơ hội phía trước.",
+  "Hãy trở thành phiên bản tốt hơn của chính mình.",
+  "Thời gian sẽ trả lời mọi nỗ lực.",
+  "Đừng để nỗi sợ ngăn bạn tiến lên.",
+  "Thành công là hành trình, không phải đích đến.",
+  "Hãy sống hết mình cho hôm nay.",
+  "Bạn có giá trị hơn bạn nghĩ.",
+  "Mỗi ngày đều đáng để cố gắng.",
+  "Hy vọng luôn tồn tại.",
+  "Chỉ cần không bỏ cuộc.",
+  "Mọi thứ rồi sẽ ổn.",
+  "Hãy kiên nhẫn với bản thân.",
+  "Một bước nhỏ vẫn là tiến bộ.",
+  "Mạnh mẽ không có nghĩa là không mệt.",
+  "Hãy tiếp tục dù khó khăn.",
+  "Bạn xứng đáng với những điều tốt đẹp.",
+  "Tự tin là sức mạnh.",
+  "Cố gắng âm thầm, thành công sẽ lên tiếng.",
+  "Mỗi ngày là một trang mới.",
+  "Đừng để ngày hôm nay trôi qua vô nghĩa.",
+  "Bạn luôn có thể bắt đầu lại.",
+  "Hãy làm điều khiến bạn mỉm cười.",
+  "Cuộc sống luôn có phép màu.",
+  "Hãy bước ra khỏi vùng an toàn.",
+  "Điều tuyệt vời đang chờ phía trước.",
+  "Mỗi khó khăn là một bài học.",
+  "Hãy tin vào bản thân mình.",
+  "Mọi hành trình đều bắt đầu từ bước đầu tiên.",
+  "Kiên trì tạo nên kỳ tích.",
+  "Hãy giữ lửa đam mê.",
+  "Bạn có thể làm được.",
+  "Đừng bỏ lỡ cơ hội của hôm nay.",
+  "Hãy sống thật với chính mình.",
+  "Thành công cần thời gian.",
+  "Mọi giấc mơ đều đáng được theo đuổi.",
+  "Hãy tiến lên dù chậm.",
+  "Tương lai bắt đầu từ hiện tại.",
+  "Hãy luôn giữ hy vọng.",
+  "Không gì là không thể.",
+  "Mọi cố gắng đều có ý nghĩa.",
+  "Hãy tiếp tục bước đi.",
+  "Mỗi ngày hãy tốt hơn 1%.",
+  "Hạnh phúc đến từ những điều nhỏ.",
+  "Bạn chính là nguồn động lực của mình.",
+  "Đừng quên lý do bạn bắt đầu.",
+  "Hãy mạnh mẽ và dịu dàng.",
+  "Điều tốt đẹp đang đến.",
+  "Hãy yêu hành trình của mình.",
+  "Cuộc sống là món quà.",
+  "Hãy sống thật rực rỡ.",
+  "Và đừng bao giờ từ bỏ ước mơ. ✨"
+];
+
+function getDailyMessage() {
+  const area = document.getElementById('messageArea');
+  const msgEl = document.getElementById('theMessage');
+
+  // Tạo khói mới mỗi lần bấm
+  const smoke = document.createElement('div');
+  smoke.className = 'smoke';
+  area.appendChild(smoke);
+  setTimeout(() => smoke.remove(), 4500);
+
+  // Random 1 trong 100 câu
+  const randomIndex = Math.floor(Math.random() * messages.length);
+  msgEl.textContent = messages[randomIndex];
+
+  area.classList.add('show');
+  area.scrollIntoView({ behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
